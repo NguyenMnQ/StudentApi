@@ -4,6 +4,10 @@ namespace StudentApi.Services
 {
     public interface IAuthService
     {
-        Task<string?> LoginAsync(LoginDto dto);
+        Task<LoginResponseDto?> LoginAsync(LoginDto dto);
+
+        Task<LoginResponseDto?> RefreshAsync(RefreshRequestDto dto);
+
+        Task<bool> LogoutAsync(LogoutRequestDto dto);
     }
 }

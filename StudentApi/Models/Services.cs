@@ -23,15 +23,19 @@ namespace StudentApi.Services
         Task<List<StudentResponseDto>> FilterByScoreAsync(double score);
         Task<List<StudentResponseDto>> SortByScoreAsync();
         Task<object> GetPagedAsync(int page, int pageSize);
+        Task<StudentResponseDto?> GetResponseByIdAsync(int id);
+        Task<object> GetPagedByScoreAsync(double minScore, int page, int pageSize);
     }
     public class StudentService : IStudentService
     {
         private readonly IStudentRepository _studentRepository;
         private readonly IMapper _mapper;
-        public StudentService(IStudentRepository studentRepository, IMapper mapper)
+        private readonly IClassRepository _classRepository;
+        public StudentService(IStudentRepository studentRepository, IMapper mapper, IClassRepository classRepository)
         {
             _studentRepository = studentRepository;
             _mapper = mapper;
+            _classRepository = classRepository;
         }
 
         public async Task<List<StudentResponseDto>> GetAllAsync()
@@ -50,9 +54,20 @@ namespace StudentApi.Services
 
             return _mapper.Map<StudentResponseDto>(student);
         }
-
+        public async Task<StudentResponseDto?> GetResponseByIdAsync(int id)
+        {
+            return await _studentRepository.GetResponseByIdAsync(id);
+        }
         public async Task<StudentResponseDto> AddAsync(StudentCreateDto dto)
         {
+            var classExists = await _classRepository.ExistsAsync(dto.ClassId);
+
+            if (!classExists)
+            {
+                throw new ArgumentException(
+                    $"Class với ID {dto.ClassId} không tồn tại.",
+                    nameof(dto.ClassId));
+            }
             var student = _mapper.Map<Student>(dto);
 
             await _studentRepository.AddAsync(student);
@@ -64,11 +79,20 @@ namespace StudentApi.Services
 
         public async Task<StudentResponseDto?> UpdateAsync(int id, StudentUpdateDto dto)
         {
-            var student = await _studentRepository.GetByIdAsync(id);
+            var student = await _studentRepository.GetByIdForUpdateAsync(id);
 
             if (student == null)
             {
                 return null;
+            }
+
+            var classExists = await _classRepository.ExistsAsync(dto.ClassId);
+
+            if (!classExists)
+            {
+                throw new ArgumentException(
+                    $"Class với ID {dto.ClassId} không tồn tại.",
+                    nameof(dto.ClassId));
             }
 
             _mapper.Map(dto, student);
@@ -77,7 +101,14 @@ namespace StudentApi.Services
 
             await _studentRepository.SaveChangeAsync();
 
-            return _mapper.Map<StudentResponseDto>(student);
+            var updatedStudent = await _studentRepository.GetByIdAsync(id);
+
+            if (updatedStudent == null)
+            {
+                return null;
+            }
+
+            return _mapper.Map<StudentResponseDto>(updatedStudent);
         }
 
         public async Task<bool> DeleteAsync(int id)
@@ -117,10 +148,16 @@ namespace StudentApi.Services
         }
         public async Task<object> GetPagedAsync(int page, int pageSize)
         {
+            if (page < 1)
+                throw new ArgumentOutOfRangeException(nameof(page));
+
+            if (pageSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(pageSize));
+
             var students = await _studentRepository.GetPagedAsync(page, pageSize);
 
             var totalStudents = await _studentRepository.CountAsync();
-            
+
             var studentDtos = _mapper.Map<List<StudentResponseDto>>(students);
 
             return new
@@ -129,6 +166,36 @@ namespace StudentApi.Services
                 pageSize,
                 totalStudents,
                 totalPages = (int)Math.Ceiling((double)totalStudents / pageSize),
+                data = studentDtos
+            };
+        }
+        public async Task<object> GetPagedByScoreAsync(double minScore, int page, int pageSize)
+        {
+            if (minScore < 0)
+                throw new ArgumentOutOfRangeException(nameof(minScore));
+
+            if (page < 1)
+                throw new ArgumentOutOfRangeException(nameof(page));
+
+            if (pageSize < 1)
+                throw new ArgumentOutOfRangeException(nameof(pageSize));
+
+            var students = await _studentRepository
+                .GetPagedByScoreAsync(minScore, page, pageSize);
+
+            var totalStudents = await _studentRepository
+                .CountByScoreAsync(minScore);
+
+            var studentDtos = _mapper.Map<List<StudentResponseDto>>(students);
+
+            return new
+            {
+                minScore,
+                page,
+                pageSize,
+                totalStudents = totalStudents,
+                totalPages = (int)Math.Ceiling(
+                    (double)totalStudents / pageSize),
                 data = studentDtos
             };
         }

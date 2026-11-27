@@ -11,5 +11,7 @@ namespace StudentApi.DTO_DataTransferObject
 
         //[Range(0, 10)]
         public double Score { get; set; }
+
+        public int ClassId { get; set; }
     }
 }

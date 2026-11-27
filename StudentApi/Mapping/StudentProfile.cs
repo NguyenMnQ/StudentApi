@@ -13,7 +13,15 @@ namespace StudentApi.Mapping
 
             CreateMap<StudentUpdateDto, Student>();
 
-            CreateMap<Student, StudentResponseDto>();
+            CreateMap<Student, StudentResponseDto>()
+                .ForMember(
+                    dest => dest.ClassName,
+                    opt => opt.MapFrom(
+                        src => src.Class != null
+                            ? src.Class.ClassName
+                            : "Chưa phân lớp"
+                    )
+                );
         }
     }
 }

@@ -1,3 +1,13 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".env" />
+    <File Path="compose.yaml" />
+    <File Path="Dockerfile" />
+  </Folder>
+  <Folder Name="/Solution Items/nginx/">
+    <File Path="nginx.conf" />
+  </Folder>
+  <Project Path="StudentApi.Tests/StudentApi.Tests.csproj" />
   <Project Path="StudentApi/StudentApi.csproj" />
 </Solution>

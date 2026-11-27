@@ -1,0 +1,28 @@
+﻿**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+.git/
+
+# Local environment secrets
+.env
+.env.*
+!.env.example
+
+# SSL certificates and private keys
+nginx/certs/
+**/*.key
+**/*.pfx
+**/*.pem
+
+# Local configuration
+**/appsettings.*.local.json
+
+# User-specific and temporary files
+**/*.user
+**/*.suo
+**/*.tmp
+**/*.bak
+
+# Logs
+**/*.log

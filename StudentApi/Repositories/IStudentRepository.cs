@@ -1,4 +1,5 @@
-﻿    using StudentApi.Models;
+﻿using StudentApi.DTO_DataTransferObject;
+using StudentApi.Models;
 
 namespace StudentApi.Repositories
 {
@@ -21,5 +22,9 @@ namespace StudentApi.Repositories
         Task<List<Student>> SortByScoreAsync();
         Task<List<Student>> GetPagedAsync(int page, int pageSize);
         Task<int> CountAsync();
+        Task<Student?> GetByIdForUpdateAsync(int id);
+        Task<StudentResponseDto?> GetResponseByIdAsync(int id);
+        Task<List<Student>> GetPagedByScoreAsync(double minScore,int page, int pageSize);
+        Task<int> CountByScoreAsync(double minScore);
     }
 }

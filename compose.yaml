@@ -1,0 +1,46 @@
+services:
+  studentapi:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: studentapi:1.0
+    container_name: studentapi-container
+    restart: unless-stopped
+    volumes:
+      - studentapi-dp-keys:/root/.aspnet/DataProtection-Keys
+    # ports:
+    #   - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Jwt__Key: ${Jwt__Key:?JWT Key is required}
+      ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Connection string is required}
+    networks:
+      studentapi-network:
+        ipv4_address: 172.30.0.2
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-container
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - studentapi
+    networks:
+      studentapi-network:
+        ipv4_address: 172.30.0.3
+
+volumes:
+  studentapi-dp-keys:
+    external: true
+networks:
+  studentapi-network:
+    name: studentapi-network
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24

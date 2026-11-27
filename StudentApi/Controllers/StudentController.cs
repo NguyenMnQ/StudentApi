@@ -45,7 +45,7 @@ namespace StudentApi.Controllers
         {
             _logger.LogInformation("Getting student with ID {Id}",id);
 
-            StudentResponseDto? student = await _studentService.GetByIdAsync(id);
+            StudentResponseDto? student = await _studentService.GetResponseByIdAsync(id);
 
             if (student == null)
             {
@@ -62,7 +62,7 @@ namespace StudentApi.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = "AdminOnly")]
         public async Task<IActionResult> AddStudent(StudentCreateDto dto)
         {
             _logger.LogInformation("Creating student {Name}",dto.Name);
@@ -75,7 +75,7 @@ namespace StudentApi.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = "AdminOnly")]
         public async Task<IActionResult> UpdateStudent(int id, StudentUpdateDto dto)
         {
             var student = await _studentService.UpdateAsync(id, dto);
@@ -94,7 +94,7 @@ namespace StudentApi.Controllers
 
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "Admin")]
+        [Authorize(Policy = "AdminOnly")]
         public async Task<IActionResult> DeleteStudent(int id)
         {
             var result = await _studentService.DeleteAsync(id);
@@ -155,6 +155,29 @@ namespace StudentApi.Controllers
             }
 
             var result = await _studentService.GetPagedAsync(page, pageSize);
+
+            return Ok(result);
+        }
+        [HttpGet("paged-by-score")]
+        public async Task<IActionResult> GetStudentsPagedByScore(double minScore = 8, int page = 1, int pageSize = 3)
+        {
+            if (minScore < 0 || page < 1 || pageSize < 1)
+            {
+                return BadRequest(new ErrorResponse
+                {
+                    Status = 400,
+                    Message = "Dữ liệu không hợp lệ.",
+                    Errors = new
+                    {
+                        MinScore = "MinScore phải lớn hơn hoặc bằng 0.",
+                        Page = "Page phải lớn hơn 0.",
+                        PageSize = "PageSize phải lớn hơn 0."
+                    }
+                });
+            }
+
+            var result = await _studentService.GetPagedByScoreAsync(
+                minScore, page, pageSize);
 
             return Ok(result);
         }

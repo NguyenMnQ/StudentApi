@@ -1,44 +1,65 @@
-﻿using System.Net;
-using System.Text.Json;
-using Microsoft.AspNetCore.Mvc;
-using StudentApi.Models;
+﻿    using System.Net;
+    using System.Text.Json;
+    using Microsoft.AspNetCore.Mvc;
+    using StudentApi.Models;
 
-namespace StudentApi.Middleware
-{
-    public class GlobalExceptionHandler
+    namespace StudentApi.Middleware
     {
-        private readonly RequestDelegate _next;
-        private readonly ILogger<GlobalExceptionHandler> _logger;
-
-        public GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptionHandler> logger) 
+        public class GlobalExceptionHandler
         {
-            _next = next;
-            _logger = logger;
-        }
+            private readonly RequestDelegate _next;
+            private readonly ILogger<GlobalExceptionHandler> _logger;
 
-        public async Task InvokeAsync(HttpContext context) 
-        {
-            try
+            public GlobalExceptionHandler(RequestDelegate next, ILogger<GlobalExceptionHandler> logger)
             {
-                await _next(context);
+                _next = next;
+                _logger = logger;
             }
-            catch(Exception ex)
+
+            public async Task InvokeAsync(HttpContext context)
             {
-                _logger.LogError("Da xay ra loi khong mong muon");
-
-                context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
-
-                context.Response.ContentType = "application/json";
-
-                var response = new ErrorResponse
+                try
                 {
-                    Status = 500,
-                    Message = "Da xay ra loi trong server",
-                    Errors = ex.Message
-                };
+                    await _next(context);
+                }
+                catch (ArgumentException ex)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "Invalid request: {Message}",
+                        ex.Message);
 
-                await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+                    context.Response.StatusCode =
+                        (int)HttpStatusCode.BadRequest;
+
+                    context.Response.ContentType = "application/json";
+
+                    var response = new ErrorResponse
+                    {
+                        Status = 400,
+                        Message = ex.Message
+                    };
+
+                    await context.Response.WriteAsync(
+                        JsonSerializer.Serialize(response));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Da xay ra loi khong mong muon");
+
+                    context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
+
+                    context.Response.ContentType = "application/json";
+
+                    var response = new ErrorResponse
+                    {
+                        Status = 500,
+                        Message = "Da xay ra loi trong server",
+                        Errors = ex.Message
+                    };
+
+                    await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+                }
             }
         }
     }
-}

@@ -10,5 +10,8 @@ namespace StudentApi.DTO_DataTransferObject
 
             [Range(0, 10)]
             public double Score { get; set; }
+
+            [Range(1, int.MaxValue)]
+            public int ClassId { get; set; }
     }
 }
